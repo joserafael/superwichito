@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Súper Wichito al Rescate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@600;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="game-container"></div>
+
+    <!-- PANTALLA DE INICIO -->
+    <div id="start-screen" class="overlay-screen active">
+      <video
+        id="start-bg-video"
+        class="bg-video"
+        src="./media/gemini_generated_video_d34b2beb.mp4"
+        autoplay
+        loop
+        muted
+        playsinline
+      ></video>
+      <div class="bg-scrim"></div>
+
+      <div class="start-card">
+        <div class="hero-avatars">
+          <div class="avatar-badge wichito-badge">
+            <img src="./media/IMG_20260917_183105919.jpg" alt="Luis Manuel Wichito" />
+            <span>Luis Manuel</span>
+          </div>
+          <div class="avatar-badge tio-badge">
+            <img src="./media/myphoto.png" alt="El Tío Comandante" />
+            <span>Tío Comandante</span>
+          </div>
+          <div class="avatar-badge wichito-badge2">
+            <img src="./media/IMG_20260831_180501017.jpg" alt="Wichito Héroe" />
+            <span>¡Listo!</span>
+          </div>
+        </div>
+
+        <h1 class="game-title">⚡ SÚPER WICHITO AL RESCATE ⚡</h1>
+        <p class="story-text">
+          ¡Alerta en el puente! Unos peces gigantes están muy inquietos.
+          <strong>El Tío Comandante</strong> te envía arepas, empanadas, cachapas, tequeños y plátano frito
+          para recargar tu energía y calmar a los peces con tu rayo de luz.
+        </p>
+
+        <div class="tio-intro-bubble">
+          <img src="./media/myphoto.png" alt="Tío" />
+          <span>"¡Dale Wichito! ¡Transformémonos y vamos a proteger el puente!"</span>
+        </div>
+
+        <button id="btn-transform" class="giant-btn">
+          ⚡ ¡HORA DE TRANSFORMARSE! ⚡
+        </button>
+
+        <div class="controls-preview">
+          <span>🏃 <b>WASD / Flechas</b> Mover</span>
+          <span>🦘 <b>ESPACIO</b> Saltar</span>
+          <span>⚡ <b>CLIC / E</b> Rayo de Luz</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CINEMÁTICA DE TRANSFORMACIÓN -->
+    <div id="cutscene-screen" class="overlay-screen">
+      <video
+        id="cutscene-video"
+        class="cutscene-video"
+        src="./media/gemini_generated_video_eaf091ee.mp4"
+        playsinline
+      ></video>
+      <div class="cutscene-topbar">
+        <div class="cutscene-caption">⚡ ¡LUIS MANUEL SE TRANSFORMA EN SÚPER WICHITO! ⚡</div>
+        <button id="btn-skip-cutscene" class="skip-btn">¡A JUGAR YA! ▶</button>
+      </div>
+    </div>
+
+    <!-- HUD EN JUEGO -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <!-- Barra de Energía -->
+        <div class="energy-panel">
+          <img class="hud-wichito-pic" src="./media/IMG_20260917_183105919.jpg" alt="Wichito" />
+          <div class="energy-info">
+            <div class="energy-label">
+              <span>⚡ Energía de Wichito</span>
+              <span id="energy-value">80%</span>
+            </div>
+            <div class="energy-bar-track">
+              <div id="energy-bar-fill" class="energy-bar-fill" style="width: 80%"></div>
+            </div>
+            <div id="hungry-warning" class="hungry-warning hidden">
+              😴 ¡Baja energía! ¡Busca comida venezolana!
+            </div>
+          </div>
+        </div>
+
+        <!-- Marcador y Botones -->
+        <div class="score-panel">
+          <div class="stat-pill">
+            <span>🌊 Oleada:</span>
+            <strong id="wave-counter">1</strong>
+          </div>
+          <div class="stat-pill">
+            <span>🐟 Calmados:</span>
+            <strong id="fish-counter">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span>🫓 Comidas:</span>
+            <strong id="food-counter">0</strong>
+          </div>
+          <button id="btn-mute" class="icon-btn" title="Sonido">🔊</button>
+          <button id="btn-restart-hud" class="icon-btn" title="Reiniciar">🔄</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <!-- Comunicador del Tío Comandante -->
+        <div id="tio-comms" class="tio-comms">
+          <div class="tio-comms-avatar">
+            <img src="./media/myphoto.png" alt="El Tío Comandante" />
+            <span class="live-dot"></span>
+          </div>
+          <div class="tio-comms-body">
+            <div class="tio-comms-title">📻 EL TÍO COMANDANTE</div>
+            <div id="tio-message" class="tio-comms-msg">
+              ¡Alerta, Súper Wichito! ¡Come rico y calma a los peces!
+            </div>
+          </div>
+        </div>
+
+        <!-- Controles simples y botones táctiles -->
+        <div class="hud-controls">
+          <div class="action-buttons">
+            <button id="btn-jump" class="action-btn jump-btn">🦘 SALTAR (Espacio)</button>
+            <button id="btn-laser" class="action-btn laser-btn">⚡ RAYO (Clic / E)</button>
+          </div>
+          <div class="keys-hint">Mover: <b>W A S D</b> o <b>Flechas</b></div>
+        </div>
+      </div>
+
+      <!-- Toast flotante de comida -->
+      <div id="floating-toast" class="floating-toast hidden"></div>
+    </div>
+
+    <!-- PANTALLA DE VICTORIA -->
+    <div id="victory-screen" class="overlay-screen">
+      <div class="victory-card">
+        <h2>🏆 ¡MISIÓN CUMPLIDA, SÚPER WICHITO! 🏆</h2>
+        <p class="victory-sub">
+          ¡Todos los peces gigantes están calmados y felices, y el puente está a salvo!
+        </p>
+
+        <video
+          id="victory-video"
+          class="victory-video"
+          src="./media/gemini_generated_video_3bb883c6.mp4"
+          loop
+          muted
+          playsinline
+        ></video>
+
+        <div class="victory-team">
+          <img src="./media/IMG_20260917_183105919.jpg" alt="Wichito" />
+          <img src="./media/myphoto.png" alt="El Tío" />
+        </div>
+
+        <div class="victory-stats">
+          <span id="victory-fish">🐟 Peces Calmados: 12</span>
+          <span id="victory-food">🫓 Comidas Ricas: 0</span>
+        </div>
+
+        <button id="btn-play-again" class="giant-btn">🔄 ¡JUGAR OTRA VEZ!</button>
+      </div>
+    </div>
+
+    <!-- PANTALLA DE DERROTA -->
+    <div id="gameover-screen" class="overlay-screen">
+      <div class="gameover-card">
+        <h2>🐟 ¡LOS PECES TE QUITARON LA ENERGÍA! 🐟</h2>
+        <p class="victory-sub">
+          ¡No te rindas, Súper Wichito! Come arepas y esquiva los ataques saltando con Espacio.
+        </p>
+
+        <div class="tio-intro-bubble">
+          <img src="./media/myphoto.png" alt="El Tío Comandante" />
+          <span>"¡Ánimo campeón! ¡Te tengo más arepas y empanadas listas, vamos otra vez!"</span>
+        </div>
+
+        <div class="victory-stats">
+          <span id="gameover-wave">🌊 Oleada: 1</span>
+          <span id="gameover-fish">🐟 Peces Calmados: 0</span>
+          <span id="gameover-food">🫓 Comidas Ricas: 0</span>
+          <span id="gameover-best">🏆 Récord: 0</span>
+        </div>
+
+        <button id="btn-retry" class="giant-btn">⚡ ¡INTENTAR DE NUEVO! ⚡</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
