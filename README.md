@@ -6,6 +6,18 @@ Juego 3D en el navegador hecho con **Three.js** y **Vite** donde **Luis Manuel (
 
 ---
 
+## 📸 Capturas de pantalla
+
+| Pantalla de inicio | Cinemática de transformación |
+| :---: | :---: |
+| ![Pantalla de inicio](docs/screenshots/inicio.png) | ![Cinemática de transformación](docs/screenshots/transformacion.png) |
+
+### Jugabilidad en el puente 3D
+
+![Jugabilidad en el puente 3D](docs/screenshots/juego.png)
+
+---
+
 ## 🎮 ¿De qué trata?
 
 ¡Alerta en el puente! Peces gigantes están muy inquietos y se acercan sin parar. Para detenerlos:
