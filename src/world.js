@@ -1,21 +1,37 @@
 import * as THREE from 'three';
 import { GAME_CONFIG } from './constants.js';
+import {
+  createWoodTextures,
+  createWaterBumpTexture,
+  createSkyTexture,
+  createGroundTexture
+} from './textures.js';
 
 export function createWorld(scene) {
-  // Cheerful daytime sky & fog
+  // Gradient Sky Dome + cheerful tropical fog
   scene.background = new THREE.Color(0x6ecbff);
-  scene.fog = new THREE.FogExp2(0x8fdcff, 0.0042);
+  scene.fog = new THREE.FogExp2(0x9ee3ff, 0.0036);
 
-  // Lights
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b8a6b, 1.05);
+  const skyGeo = new THREE.SphereGeometry(230, 24, 16);
+  const skyMat = new THREE.MeshBasicMaterial({
+    map: createSkyTexture(),
+    side: THREE.BackSide,
+    depthWrite: false
+  });
+  const skyDome = new THREE.Mesh(skyGeo, skyMat);
+  scene.add(skyDome);
+
+  // Lights: Hemisphere + Key Sun + Cool Rim Light
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b8a6b, 1.0);
   hemiLight.position.set(0, 40, 0);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff5d6, 1.45);
+  const sunLight = new THREE.DirectionalLight(0xfff5d6, 1.55);
   sunLight.position.set(22, 36, 18);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.width = 2048;
   sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.bias = -0.0005;
   sunLight.shadow.camera.near = 1;
   sunLight.shadow.camera.far = 110;
   const d = 32;
@@ -26,12 +42,23 @@ export function createWorld(scene) {
   scene.add(sunLight);
   scene.add(sunLight.target);
 
-  // Sun sphere in the sky
-  const sunGeo = new THREE.SphereGeometry(4.5, 16, 16);
-  const sunMat = new THREE.MeshBasicMaterial({ color: 0xffe45e });
+  const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+  rimLight.position.set(-18, 16, -24);
+  scene.add(rimLight);
+
+  // Sun sphere + glowing halo in the sky
+  const sunGeo = new THREE.SphereGeometry(4.5, 20, 20);
+  const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff08a });
   const sunMesh = new THREE.Mesh(sunGeo, sunMat);
-  sunMesh.position.set(38, 42, -45);
+  sunMesh.position.set(38, 42, -55);
   scene.add(sunMesh);
+
+  const sunHalo = new THREE.Mesh(
+    new THREE.SphereGeometry(6.8, 20, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffe45e, transparent: true, opacity: 0.22 })
+  );
+  sunHalo.position.copy(sunMesh.position);
+  scene.add(sunHalo);
 
   // Low-poly clouds
   const clouds = [];
@@ -55,34 +82,63 @@ export function createWorld(scene) {
     clouds.push(cloud);
   }
 
-  // Sparkling blue Lake Maracaibo
-  const waterGeo = new THREE.PlaneGeometry(360, 220, 72, 44);
+  // Sparkling blue Lake Maracaibo with procedural ripple bump map
+  const waterGeo = new THREE.PlaneGeometry(360, 220, 84, 52);
   waterGeo.rotateX(-Math.PI / 2);
   const baseWaterY = new Float32Array(waterGeo.attributes.position.count);
   for (let i = 0; i < baseWaterY.length; i++) {
     baseWaterY[i] = waterGeo.attributes.position.getY(i);
   }
+  const waterBump = createWaterBumpTexture();
   const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x1899ff,
-    emissive: 0x052c5c,
-    emissiveIntensity: 0.25,
-    roughness: 0.22,
-    metalness: 0.15,
-    flatShading: true
+    color: 0x158ef0,
+    emissive: 0x053166,
+    emissiveIntensity: 0.28,
+    roughness: 0.14,
+    metalness: 0.3,
+    bumpMap: waterBump,
+    bumpScale: 0.18
   });
   const water = new THREE.Mesh(waterGeo, waterMat);
   water.position.y = -1.6;
   water.receiveShadow = true;
   scene.add(water);
 
-  // Wooden Bridge
+  // Wooden Bridge with procedural wood grain & bump maps
   const bridgeGroup = new THREE.Group();
   const halfLen = GAME_CONFIG.bridgeHalfLength;
   const halfWid = GAME_CONFIG.bridgeHalfWidth;
 
-  const woodMainMat = new THREE.MeshStandardMaterial({ color: 0xa66a38, roughness: 0.85 });
-  const woodDarkMat = new THREE.MeshStandardMaterial({ color: 0x734620, roughness: 0.9 });
-  const railTopMat = new THREE.MeshStandardMaterial({ color: 0xc28146, roughness: 0.8 });
+  const woodMainTex = createWoodTextures('#ab6d3a', '#6d3f1a');
+  const woodAltTex = createWoodTextures('#bf7f47', '#7b4920');
+  const woodDarkTex = createWoodTextures('#734620', '#48290f');
+
+  const woodMainMat = new THREE.MeshStandardMaterial({
+    map: woodMainTex.map,
+    bumpMap: woodMainTex.bumpMap,
+    bumpScale: 0.04,
+    roughness: 0.78
+  });
+  const woodDarkMat = new THREE.MeshStandardMaterial({
+    map: woodDarkTex.map,
+    bumpMap: woodDarkTex.bumpMap,
+    bumpScale: 0.04,
+    roughness: 0.85
+  });
+  const railTopMat = new THREE.MeshStandardMaterial({
+    map: woodAltTex.map,
+    bumpMap: woodAltTex.bumpMap,
+    bumpScale: 0.035,
+    roughness: 0.72
+  });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x2b303a, metalness: 0.75, roughness: 0.35 });
+  const lanternGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xfff3b0,
+    emissive: 0xffc300,
+    emissiveIntensity: 1.4,
+    roughness: 0.2
+  });
+  const foamMat = new THREE.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.55 });
 
   // Under-beams
   for (const zOff of [-halfWid + 0.5, 0, halfWid - 0.5]) {
@@ -111,20 +167,27 @@ export function createWorld(scene) {
     bridgeGroup.add(plank);
   }
 
-  // Support pillars into the lake
+  // Support pillars into the lake + water-level foam rings
+  const foamRings = [];
   for (let x = -halfLen + 2; x <= halfLen - 2; x += 7) {
     for (const z of [-halfWid + 0.4, halfWid - 0.4]) {
       const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.32, 0.38, 3.6, 8),
+        new THREE.CylinderGeometry(0.32, 0.38, 3.6, 10),
         woodDarkMat
       );
       pillar.position.set(x, -1.9, z);
       pillar.castShadow = true;
       bridgeGroup.add(pillar);
+
+      const foam = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.62, 16), foamMat);
+      foam.rotation.x = -Math.PI / 2;
+      foam.position.set(x, -1.42, z);
+      bridgeGroup.add(foam);
+      foamRings.push({ mesh: foam, phase: x * 0.4 + z });
     }
   }
 
-  // Side railings (low enough so Wichito & fishes are clearly visible!)
+  // Side railings (low enough so Wichito & fishes are clearly visible!) + lanterns
   for (const zSide of [-halfWid + 0.15, halfWid - 0.15]) {
     const topRail = new THREE.Mesh(
       new THREE.BoxGeometry(halfLen * 2, 0.22, 0.24),
@@ -149,14 +212,39 @@ export function createWorld(scene) {
       post.position.set(x, 0.58, zSide);
       post.castShadow = true;
       bridgeGroup.add(post);
+
+      // Decorative iron cap + warm lantern on every 3rd post
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.09, 0.34), ironMat);
+      cap.position.set(x, 1.24, zSide);
+      bridgeGroup.add(cap);
+
+      if (Math.abs(x) % 15 === 0) {
+        const lanternStem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 6), ironMat);
+        lanternStem.position.set(x, 1.48, zSide);
+        bridgeGroup.add(lanternStem);
+
+        const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), lanternGlowMat);
+        bulb.position.set(x, 1.76, zSide);
+        bridgeGroup.add(bulb);
+
+        const hood = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.18, 6), ironMat);
+        hood.position.set(x, 1.94, zSide);
+        bridgeGroup.add(hood);
+      }
     }
   }
 
   scene.add(bridgeGroup);
 
   // Tropical green shores at both ends of the bridge
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x4cc94c, roughness: 0.9, flatShading: true });
-  const sandMat = new THREE.MeshStandardMaterial({ color: 0xf2d08a, roughness: 0.95, flatShading: true });
+  const grassMat = new THREE.MeshStandardMaterial({
+    map: createGroundTexture('#4cc94c', '#369e36'),
+    roughness: 0.9
+  });
+  const sandMat = new THREE.MeshStandardMaterial({
+    map: createGroundTexture('#f2d08a', '#d9b166'),
+    roughness: 0.95
+  });
 
   for (const dir of [-1, 1]) {
     const island = new THREE.Group();
@@ -197,7 +285,9 @@ export function createWorld(scene) {
       sunLight.target.position.x = focusX;
       sunLight.target.updateMatrixWorld();
 
-      // Animate lake waves
+      // Animate lake waves & shimmering surface
+      waterBump.offset.x = time * 0.025;
+      waterBump.offset.y = time * 0.016;
       const pos = water.geometry.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);
@@ -206,6 +296,11 @@ export function createWorld(scene) {
         pos.setY(i, baseWaterY[i] + wave);
       }
       pos.needsUpdate = true;
+
+      for (const fr of foamRings) {
+        const s = 1 + Math.sin(time * 2.8 + fr.phase) * 0.16;
+        fr.mesh.scale.set(s, s, 1);
+      }
 
       // Drift clouds gently across the wide sky
       clouds.forEach((c, idx) => {
@@ -222,27 +317,49 @@ export function createWorld(scene) {
 function createPalmTree() {
   const group = new THREE.Group();
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.9 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2ecc71, roughness: 0.7, flatShading: true });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2ecc71, roughness: 0.65, flatShading: true });
+  const coconutMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.85 });
 
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const seg = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28 - i * 0.03, 0.34 - i * 0.03, 1.1, 7),
+      new THREE.CylinderGeometry(0.28 - i * 0.028, 0.35 - i * 0.028, 0.98, 8),
       trunkMat
     );
-    seg.position.set(i * 0.12, i * 0.95 + 0.5, 0);
-    seg.rotation.z = -0.07 * i;
+    seg.position.set(i * 0.14, i * 0.85 + 0.48, 0);
+    seg.rotation.z = -0.08 * i;
     seg.castShadow = true;
     group.add(seg);
   }
 
-  for (let a = 0; a < 6; a++) {
-    const angle = (a / 6) * Math.PI * 2;
-    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.6, 2.8, 5), leafMat);
-    leaf.position.set(0.5 + Math.cos(angle) * 1.0, 4.9, Math.sin(angle) * 1.0);
-    leaf.rotation.z = -Math.PI / 2.6;
-    leaf.rotation.y = -angle;
-    leaf.castShadow = true;
-    group.add(leaf);
+  // Coconuts cluster under the crown
+  for (let c = 0; c < 3; c++) {
+    const ang = (c / 3) * Math.PI * 2;
+    const coco = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), coconutMat);
+    coco.position.set(0.68 + Math.cos(ang) * 0.25, 4.95, Math.sin(ang) * 0.25);
+    group.add(coco);
+  }
+
+  // Arching two-segment palm fronds
+  for (let a = 0; a < 7; a++) {
+    const angle = (a / 7) * Math.PI * 2;
+    const frondGroup = new THREE.Group();
+    frondGroup.position.set(0.68, 5.2, 0);
+    frondGroup.rotation.y = -angle;
+
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.55), leafMat);
+    inner.position.set(0.75, 0.25, 0);
+    inner.rotation.z = 0.25;
+    inner.castShadow = true;
+    frondGroup.add(inner);
+
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.6, 4), leafMat);
+    outer.position.set(1.9, 0.05, 0);
+    outer.rotation.z = -Math.PI / 2.2;
+    outer.scale.set(0.4, 1, 1.3);
+    outer.castShadow = true;
+    frondGroup.add(outer);
+
+    group.add(frondGroup);
   }
   return group;
 }

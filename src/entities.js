@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createFishScaleTexture } from './textures.js';
 
 /**
  * Creates Súper Wichito: a colorful Transformer-style robot hero
@@ -50,13 +51,71 @@ export function createSuperWichito() {
   core.position.set(0, 1.84, 0.46);
   body.add(core);
 
-  // Shoulder pads
+  // Gold Hero Belt & Buckle
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.22, 0.76), goldAccent);
+  belt.position.set(0, 1.12, 0);
+  belt.castShadow = true;
+  body.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.14), neonCyan);
+  buckle.position.set(0, 1.12, 0.4);
+  body.add(buckle);
+
+  // Back Jetpack + Angled Wing Fins + Glowing Thrusters (visible from player camera!)
+  const jetpack = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.85, 0.42), silverMetal);
+  jetpack.position.set(0, 1.78, -0.52);
+  jetpack.castShadow = true;
+  body.add(jetpack);
+
+  const jetpackCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), neonCyan);
+  jetpackCore.position.set(0, 1.82, -0.76);
+  body.add(jetpackCore);
+
+  const thrusterFlames = [];
   for (const side of [-1, 1]) {
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.45, 0.78), goldAccent);
+    // Wing fin
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.08), blackArmor);
+    wing.position.set(side * 0.68, 2.02, -0.58);
+    wing.rotation.z = side * 0.38;
+    wing.rotation.y = side * -0.22;
+    wing.castShadow = true;
+    body.add(wing);
+
+    const wingTip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.1), neonCyan);
+    wingTip.position.set(side * 0.94, 2.13, -0.64);
+    wingTip.rotation.z = side * 0.38;
+    wingTip.rotation.y = side * -0.22;
+    body.add(wingTip);
+
+    // Thruster nozzle
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.28, 10), blackArmor);
+    nozzle.position.set(side * 0.24, 1.28, -0.54);
+    nozzle.rotation.x = 0.25;
+    body.add(nozzle);
+
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.36, 8), neonCyan);
+    flame.position.set(side * 0.24, 1.04, -0.62);
+    flame.rotation.x = Math.PI + 0.25;
+    body.add(flame);
+    thrusterFlames.push(flame);
+  }
+
+  // Subtle cyan hero glow on the bridge planks
+  const heroLight = new THREE.PointLight(0x00e5ff, 0.75, 6.5);
+  heroLight.position.set(0, 1.5, -0.5);
+  body.add(heroLight);
+
+  // Shoulder pads with cyan trim
+  for (const side of [-1, 1]) {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.45, 0.8), goldAccent);
     pad.position.set(side * 0.84, 2.15, 0);
     pad.rotation.z = side * -0.18;
     pad.castShadow = true;
     body.add(pad);
+
+    const padTrim = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.1, 0.82), neonCyan);
+    padTrim.position.set(side * 0.84, 2.34, 0);
+    padTrim.rotation.z = side * -0.18;
+    body.add(padTrim);
   }
 
   // Head group
@@ -86,7 +145,7 @@ export function createSuperWichito() {
   visor.position.set(0, 0.29, 0.33);
   headGroup.add(visor);
 
-  // Left Arm
+  // Left Arm + Forearm Gauntlet
   const leftArmPivot = new THREE.Group();
   leftArmPivot.position.set(-0.82, 2.02, 0);
   body.add(leftArmPivot);
@@ -94,8 +153,11 @@ export function createSuperWichito() {
   leftArm.position.y = -0.4;
   leftArm.castShadow = true;
   leftArmPivot.add(leftArm);
+  const leftGauntlet = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.42), blackArmor);
+  leftGauntlet.position.y = -0.68;
+  leftArmPivot.add(leftGauntlet);
 
-  // Right Arm + Energy Blaster Cannon
+  // Right Arm + Gauntlet + Energy Blaster Cannon
   const rightArmPivot = new THREE.Group();
   rightArmPivot.position.set(0.82, 2.02, 0);
   body.add(rightArmPivot);
@@ -103,17 +165,24 @@ export function createSuperWichito() {
   rightArm.position.y = -0.4;
   rightArm.castShadow = true;
   rightArmPivot.add(rightArm);
+  const rightGauntlet = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.38, 0.44), blackArmor);
+  rightGauntlet.position.y = -0.68;
+  rightArmPivot.add(rightGauntlet);
 
-  const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.65, 8), blackArmor);
+  const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.65, 12), blackArmor);
   cannon.rotation.x = Math.PI / 2;
   cannon.position.set(0, -0.78, 0.28);
   rightArmPivot.add(cannon);
 
-  const cannonTip = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), neonCyan);
+  const cannonRing = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 8, 16), goldAccent);
+  cannonRing.position.set(0, -0.78, 0.48);
+  rightArmPivot.add(cannonRing);
+
+  const cannonTip = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), neonCyan);
   cannonTip.position.set(0, -0.78, 0.62);
   rightArmPivot.add(cannonTip);
 
-  // Legs
+  // Legs + Knee Armor Pads
   const leftLegPivot = new THREE.Group();
   leftLegPivot.position.set(-0.32, 1.02, 0);
   body.add(leftLegPivot);
@@ -121,6 +190,9 @@ export function createSuperWichito() {
   leftLeg.position.y = -0.48;
   leftLeg.castShadow = true;
   leftLegPivot.add(leftLeg);
+  const leftKnee = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.24, 0.5), goldAccent);
+  leftKnee.position.set(0, -0.42, 0.03);
+  leftLegPivot.add(leftKnee);
   const leftBoot = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.28, 0.6), silverMetal);
   leftBoot.position.set(0, -0.88, 0.08);
   leftLegPivot.add(leftBoot);
@@ -132,6 +204,9 @@ export function createSuperWichito() {
   rightLeg.position.y = -0.48;
   rightLeg.castShadow = true;
   rightLegPivot.add(rightLeg);
+  const rightKnee = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.24, 0.5), goldAccent);
+  rightKnee.position.set(0, -0.42, 0.03);
+  rightLegPivot.add(rightKnee);
   const rightBoot = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.28, 0.6), silverMetal);
   rightBoot.position.set(0, -0.88, 0.08);
   rightLegPivot.add(rightBoot);
@@ -172,8 +247,12 @@ export function createSuperWichito() {
         core.scale.setScalar(1 + Math.sin(time * 5) * 0.08);
       }
 
-      // Dim visor & core slightly when tired
-      neonCyan.emissiveIntensity = isTired ? 0.35 + Math.sin(time * 3) * 0.2 : 1.25;
+      // Dim visor & core slightly when tired; pulse jetpack thruster flames
+      neonCyan.emissiveIntensity = isTired ? 0.35 + Math.sin(time * 3) * 0.2 : 1.3;
+      const flameScale = isTired ? 0.35 : (isMoving || !isGrounded ? 1.15 : 0.7) + Math.sin(time * 24) * 0.18;
+      for (const fl of thrusterFlames) {
+        fl.scale.set(1, flameScale, 1);
+      }
 
       if (!isGrounded) {
         // Jump pose
@@ -222,82 +301,118 @@ export function createSuperWichito() {
 }
 
 /**
- * Creates a stylized low-poly Giant Fish that approaches the bridge.
+ * Creates a detailed, glossy Giant Fish with procedural scales, gills, and forked tail.
  */
 export function createGiantFish(colorHex = 0xff595e) {
   const root = new THREE.Group();
 
+  const scaleTex = createFishScaleTexture(colorHex);
   const bodyMat = new THREE.MeshStandardMaterial({
-    color: colorHex,
-    roughness: 0.45,
-    flatShading: true
+    map: scaleTex,
+    roughness: 0.28,
+    metalness: 0.12
   });
   const bellyMat = new THREE.MeshStandardMaterial({
-    color: 0xfff1d0,
-    roughness: 0.6,
-    flatShading: true
+    color: 0xfff3d6,
+    roughness: 0.45
   });
   const finMat = new THREE.MeshStandardMaterial({
     color: 0xffca3a,
-    roughness: 0.5,
-    flatShading: true
+    roughness: 0.35,
+    metalness: 0.1
+  });
+  const accentDark = new THREE.MeshStandardMaterial({
+    color: 0x2b2d42,
+    roughness: 0.5
   });
 
-  // Main fish body (elongated sphere)
-  const body = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 1), bodyMat);
-  body.scale.set(0.85, 0.95, 1.55);
+  // Smooth scaled fish body
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1.15, 22, 16), bodyMat);
+  body.scale.set(0.84, 0.94, 1.56);
   body.castShadow = true;
   root.add(body);
 
   // Belly accent
-  const belly = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), bellyMat);
-  belly.scale.set(0.75, 0.55, 1.25);
-  belly.position.y = -0.38;
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.95, 18, 12), bellyMat);
+  belly.scale.set(0.72, 0.52, 1.26);
+  belly.position.y = -0.4;
   root.add(belly);
 
-  // Dorsal fin
-  const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 4), finMat);
-  dorsal.position.set(0, 1.15, -0.1);
+  // Dorsal fin + secondary fin ridge
+  const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.15, 6), finMat);
+  dorsal.position.set(0, 1.15, -0.08);
   dorsal.rotation.x = -0.35;
+  dorsal.scale.set(0.32, 1, 1.2);
   root.add(dorsal);
 
-  // Tail pivot
-  const tailPivot = new THREE.Group();
-  tailPivot.position.set(0, 0, -1.65);
-  root.add(tailPivot);
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.3, 4), finMat);
-  tail.rotation.x = Math.PI / 2;
-  tail.scale.set(0.35, 1, 1);
-  tail.position.z = -0.45;
-  tailPivot.add(tail);
+  const dorsalBack = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.65, 6), finMat);
+  dorsalBack.position.set(0, 0.92, -0.78);
+  dorsalBack.rotation.x = -0.45;
+  dorsalBack.scale.set(0.28, 1, 1);
+  root.add(dorsalBack);
 
-  // Side fins
+  // Forked tail pivot
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0, 0, -1.62);
+  root.add(tailPivot);
+
+  const tailTop = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.25, 5), finMat);
+  tailTop.rotation.x = Math.PI / 2 - 0.35;
+  tailTop.scale.set(0.28, 1, 1);
+  tailTop.position.set(0, 0.32, -0.48);
+  tailPivot.add(tailTop);
+
+  const tailBottom = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.15, 5), finMat);
+  tailBottom.rotation.x = Math.PI / 2 + 0.35;
+  tailBottom.scale.set(0.28, 1, 1);
+  tailBottom.position.set(0, -0.28, -0.45);
+  tailPivot.add(tailBottom);
+
+  // Side pectoral fins + gill arches
   for (const side of [-1, 1]) {
-    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 4), finMat);
-    fin.position.set(side * 0.95, -0.15, 0.25);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.95, 5), finMat);
+    fin.position.set(side * 0.92, -0.15, 0.25);
     fin.rotation.z = side * -1.1;
     fin.rotation.y = side * 0.3;
+    fin.scale.set(0.35, 1, 1.1);
     root.add(fin);
+
+    const gill = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.04, 6, 12, Math.PI * 0.65), accentDark);
+    gill.position.set(side * 0.72, 0.02, 0.65);
+    gill.rotation.y = side * 0.9;
+    gill.rotation.z = -0.6;
+    root.add(gill);
   }
 
-  // Big cartoon eyes
-  const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  // Expressive cartoon eyes with pupils & glossy shine
+  const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
   const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), eyeWhiteMat);
-    eye.position.set(side * 0.58, 0.35, 1.1);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 14), eyeWhiteMat);
+    eye.position.set(side * 0.56, 0.36, 1.12);
     root.add(eye);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), pupilMat);
-    pupil.position.set(side * 0.65, 0.35, 1.28);
+
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), pupilMat);
+    pupil.position.set(side * 0.63, 0.36, 1.32);
     root.add(pupil);
+
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), shineMat);
+    shine.position.set(side * 0.68, 0.43, 1.42);
+    root.add(shine);
+
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.14), bodyMat);
+    brow.position.set(side * 0.56, 0.62, 1.16);
+    brow.rotation.z = side * -0.22;
+    root.add(brow);
   }
 
-  // Open mouth
+  // Open mouth with lips
   const mouth = new THREE.Mesh(
-    new THREE.TorusGeometry(0.35, 0.1, 8, 12),
-    new THREE.MeshStandardMaterial({ color: 0x8d1b3d, roughness: 0.6 })
+    new THREE.TorusGeometry(0.34, 0.1, 10, 16),
+    new THREE.MeshStandardMaterial({ color: 0x9b1b3c, roughness: 0.4 })
   );
-  mouth.position.set(0, -0.15, 1.62);
+  mouth.position.set(0, -0.15, 1.66);
   root.add(mouth);
 
   return {
