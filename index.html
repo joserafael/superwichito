@@ -2,7 +2,10 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
     <title>Súper Wichito al Rescate</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -61,9 +64,12 @@
         </button>
 
         <div class="controls-preview">
-          <span>🏃 <b>WASD / Flechas</b> Mover</span>
-          <span>🦘 <b>ESPACIO</b> Saltar</span>
-          <span>⚡ <b>CLIC / E</b> Rayo de Luz</span>
+          <span class="desktop-only">🏃 <b>WASD / Flechas</b> Mover</span>
+          <span class="desktop-only">🦘 <b>ESPACIO</b> Saltar</span>
+          <span class="desktop-only">⚡ <b>CLIC / E</b> Rayo de Luz</span>
+          <span class="touch-only">🕹️ <b>Joystick</b> Mover</span>
+          <span class="touch-only">🦘 <b>Botón</b> Saltar</span>
+          <span class="touch-only">⚡ <b>Rayo o Tocar</b> Disparar</span>
         </div>
       </div>
     </div>
@@ -122,6 +128,13 @@
       </div>
 
       <div class="hud-bottom">
+        <!-- Joystick Virtual (táctil) -->
+        <div id="joystick-zone" class="joystick-zone" aria-label="Control de movimiento">
+          <div id="joystick-base" class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+
         <!-- Comunicador del Tío Comandante -->
         <div id="tio-comms" class="tio-comms">
           <div class="tio-comms-avatar">
@@ -139,10 +152,14 @@
         <!-- Controles simples y botones táctiles -->
         <div class="hud-controls">
           <div class="action-buttons">
-            <button id="btn-jump" class="action-btn jump-btn">🦘 SALTAR (Espacio)</button>
-            <button id="btn-laser" class="action-btn laser-btn">⚡ RAYO (Clic / E)</button>
+            <button id="btn-jump" class="action-btn jump-btn">
+              🦘 SALTAR<span class="desktop-only"> (Espacio)</span>
+            </button>
+            <button id="btn-laser" class="action-btn laser-btn">
+              ⚡ RAYO<span class="desktop-only"> (Clic / E)</span>
+            </button>
           </div>
-          <div class="keys-hint">Mover: <b>W A S D</b> o <b>Flechas</b></div>
+          <div class="keys-hint desktop-only">Mover: <b>W A S D</b> o <b>Flechas</b></div>
         </div>
       </div>
 
@@ -186,7 +203,7 @@
       <div class="gameover-card">
         <h2>🐟 ¡LOS PECES TE QUITARON LA ENERGÍA! 🐟</h2>
         <p class="victory-sub">
-          ¡No te rindas, Súper Wichito! Come arepas y esquiva los ataques saltando con Espacio.
+          ¡No te rindas, Súper Wichito! Come arepas y esquiva los ataques saltando.
         </p>
 
         <div class="tio-intro-bubble">

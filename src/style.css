@@ -11,13 +11,17 @@
   margin: 0;
   padding: 0;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
 body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   font-family: 'Nunito', sans-serif;
   background: #0d1b2a;
   color: #ffffff;
@@ -27,6 +31,19 @@ body {
   position: fixed;
   inset: 0;
   z-index: 1;
+  touch-action: none;
+}
+
+.touch-only {
+  display: none;
+}
+
+body.touch-mode .touch-only {
+  display: inline-block;
+}
+
+body.touch-mode .desktop-only {
+  display: none;
 }
 
 .hidden {
@@ -41,7 +58,10 @@ body {
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .overlay-screen.active {
@@ -245,10 +265,12 @@ body {
   inset: 0;
   z-index: 10;
   pointer-events: none;
+  touch-action: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 16px 20px;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 }
 
 .hud-top {
@@ -477,6 +499,71 @@ body {
   color: #d8f3ff;
 }
 
+/* Virtual Joystick */
+.joystick-zone {
+  display: none;
+  pointer-events: auto;
+  touch-action: none;
+  padding: 8px;
+}
+
+body.touch-mode .joystick-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joystick-base {
+  position: relative;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: rgba(17, 24, 39, 0.55);
+  border: 3px solid rgba(0, 210, 255, 0.65);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4), inset 0 0 18px rgba(0, 210, 255, 0.18);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.joystick-knob {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #00d2ff 55%, #0077b6 100%);
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 210, 255, 0.65);
+  transform: translate(0px, 0px);
+  transition: transform 0.06s ease-out;
+  pointer-events: none;
+}
+
+.joystick-zone.active .joystick-knob {
+  transition: none;
+}
+
+body.touch-mode .action-btn {
+  min-width: 86px;
+  min-height: 86px;
+  border-radius: 50%;
+  padding: 10px;
+  font-size: 0.95rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  touch-action: none;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.38), 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+
+body.touch-mode .action-btn:active {
+  transform: translateY(3px) scale(0.96);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.38);
+}
+
 /* Floating Toast */
 .floating-toast {
   position: fixed;
@@ -581,4 +668,268 @@ body {
   font-size: 1.85rem;
   color: #ff8fa3;
   margin-bottom: 10px;
+}
+
+/* Mobile & Small Screen Responsive Layout */
+@media (max-width: 768px) {
+  .start-card,
+  .victory-card,
+  .gameover-card {
+    padding: 18px 16px;
+    border-radius: 22px;
+    margin: auto 0;
+  }
+
+  .hero-avatars {
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .avatar-badge img {
+    width: 56px;
+    height: 56px;
+  }
+
+  .tio-badge img {
+    width: 64px;
+    height: 64px;
+  }
+
+  .story-text {
+    font-size: 0.92rem;
+    margin-bottom: 10px;
+  }
+
+  .tio-intro-bubble {
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    font-size: 0.88rem;
+  }
+
+  .tio-intro-bubble img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .giant-btn {
+    width: 100%;
+    padding: 14px 18px;
+    font-size: 1.15rem;
+  }
+
+  .controls-preview {
+    gap: 8px 12px;
+    margin-top: 12px;
+    font-size: 0.84rem;
+  }
+
+  .cutscene-topbar {
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .cutscene-caption {
+    font-size: 0.95rem;
+    padding: 8px 14px;
+    text-align: center;
+  }
+
+  .skip-btn {
+    font-size: 1rem;
+    padding: 10px 18px;
+  }
+
+  .hud-top {
+    gap: 8px;
+  }
+
+  .energy-panel {
+    min-width: 0;
+    flex: 1 1 100%;
+    max-width: 100%;
+    padding: 8px 12px;
+    border-radius: 16px;
+    gap: 10px;
+  }
+
+  .hud-wichito-pic {
+    width: 42px;
+    height: 42px;
+  }
+
+  .energy-label {
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+  }
+
+  .energy-bar-track {
+    height: 16px;
+  }
+
+  .score-panel {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .stat-pill {
+    padding: 5px 10px;
+    font-size: 0.82rem;
+    gap: 4px;
+    border-width: 2px;
+  }
+
+  .stat-pill strong {
+    font-size: 0.95rem;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 1rem;
+  }
+
+  /* Move Tío comms out of the bottom thumb zone on mobile */
+  .tio-comms {
+    position: fixed;
+    top: max(116px, calc(env(safe-area-inset-top) + 108px));
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    padding: 8px 12px;
+    gap: 10px;
+    border-radius: 16px;
+    border-width: 2px;
+    pointer-events: none;
+    opacity: 0.92;
+  }
+
+  .tio-comms-avatar img {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .tio-comms-title {
+    font-size: 0.72rem;
+  }
+
+  .tio-comms-msg {
+    font-size: 0.82rem;
+  }
+
+  .hud-bottom {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .joystick-base {
+    width: 112px;
+    height: 112px;
+  }
+
+  .joystick-knob {
+    width: 48px;
+    height: 48px;
+  }
+
+  .action-buttons {
+    gap: 12px;
+  }
+
+  body.touch-mode .action-btn {
+    min-width: 78px;
+    min-height: 78px;
+    font-size: 0.88rem;
+  }
+
+  .victory-card h2,
+  .gameover-card h2 {
+    font-size: 1.4rem;
+  }
+
+  .victory-stats {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    font-size: 0.98rem;
+  }
+
+  .floating-toast {
+    top: 32%;
+    font-size: 1.3rem;
+  }
+}
+
+/* Landscape phone optimization (short viewport height) */
+@media (max-height: 520px) {
+  .start-card,
+  .victory-card,
+  .gameover-card {
+    padding: 14px 18px;
+    margin: auto 0;
+  }
+
+  .hero-avatars,
+  .victory-team {
+    display: none;
+  }
+
+  .victory-video {
+    max-height: 120px;
+  }
+
+  .hud-top {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .energy-panel {
+    flex: 0 1 250px;
+    padding: 6px 10px;
+  }
+
+  .score-panel {
+    width: auto;
+    justify-content: flex-end;
+  }
+
+  .tio-comms {
+    position: fixed;
+    top: max(64px, calc(env(safe-area-inset-top) + 56px));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    max-width: 380px;
+    padding: 6px 12px;
+    pointer-events: none;
+  }
+
+  .tio-comms.pop {
+    transform: translateX(-50%) scale(1.04);
+  }
+
+  .tio-comms-avatar img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .joystick-base {
+    width: 104px;
+    height: 104px;
+  }
+
+  .joystick-knob {
+    width: 44px;
+    height: 44px;
+  }
+
+  body.touch-mode .action-btn {
+    min-width: 74px;
+    min-height: 74px;
+  }
 }

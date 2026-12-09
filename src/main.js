@@ -27,6 +27,9 @@ const btnMute = document.getElementById('btn-mute');
 const btnRestartHud = document.getElementById('btn-restart-hud');
 const btnJump = document.getElementById('btn-jump');
 const btnLaser = document.getElementById('btn-laser');
+const joystickZone = document.getElementById('joystick-zone');
+const joystickBase = document.getElementById('joystick-base');
+const joystickKnob = document.getElementById('joystick-knob');
 
 const energyBarFill = document.getElementById('energy-bar-fill');
 const energyValueEl = document.getElementById('energy-value');
@@ -89,6 +92,74 @@ const foods = [];
 const fishes = [];
 const lasers = [];
 const keys = {};
+
+// Mobile / Touch Controls State
+let joyX = 0;
+let joyY = 0;
+let joystickPointerId = null;
+
+function enableTouchMode() {
+  document.body.classList.add('touch-mode');
+}
+
+if (
+  'ontouchstart' in window ||
+  navigator.maxTouchPoints > 0 ||
+  window.matchMedia('(pointer: coarse)').matches
+) {
+  enableTouchMode();
+}
+
+function resetJoystick() {
+  joyX = 0;
+  joyY = 0;
+  joystickPointerId = null;
+  joystickZone.classList.remove('active');
+  joystickKnob.style.transform = 'translate(0px, 0px)';
+}
+
+function updateJoystickFromEvent(e) {
+  const rect = joystickBase.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const maxRadius = rect.width * 0.36;
+
+  let dx = e.clientX - centerX;
+  let dy = e.clientY - centerY;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist > maxRadius && dist > 0) {
+    dx = (dx / dist) * maxRadius;
+    dy = (dy / dist) * maxRadius;
+  }
+
+  joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+  const normX = dx / maxRadius;
+  const normY = dy / maxRadius;
+  const mag = Math.hypot(normX, normY);
+  const deadzone = 0.12;
+
+  if (mag < deadzone) {
+    joyX = 0;
+    joyY = 0;
+  } else {
+    const scaled = (mag - deadzone) / (1 - deadzone);
+    joyX = (normX / mag) * Math.min(1, scaled);
+    joyY = (normY / mag) * Math.min(1, scaled);
+  }
+}
+
+function updateCameraProjection() {
+  const aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = aspect;
+  // Widen vertical FOV on portrait mobile screens so both sides of the bridge stay visible
+  camera.fov = aspect < 1 ? THREE.MathUtils.clamp(58 / Math.max(aspect, 0.58), 58, 76) : 58;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+updateCameraProjection();
 
 // Helper: Show Tío Comandante message
 function showTioMessage(msg) {
@@ -262,6 +333,7 @@ function startPlaying() {
   hud.classList.remove('hidden');
 
   clearDynamicEntities();
+  resetJoystick();
   energy = GAME_CONFIG.startEnergy;
   calmedFishCount = 0;
   wave = 1;
@@ -306,6 +378,7 @@ function startCutscene() {
 
 function triggerVictory() {
   gameState = 'victory';
+  resetJoystick();
   hud.classList.add('hidden');
   victoryScreen.classList.add('active');
   victoryFishEl.textContent = `🐟 Peces Calmados: ${calmedFishCount}`;
@@ -318,6 +391,7 @@ function triggerVictory() {
 
 function triggerGameOver() {
   gameState = 'gameover';
+  resetJoystick();
   wichito.mesh.visible = true;
   hud.classList.add('hidden');
   gameoverScreen.classList.add('active');
@@ -385,16 +459,61 @@ btnMute.addEventListener('click', () => {
   btnMute.textContent = soundFX.muted ? '🔇' : '🔊';
 });
 
-btnJump.addEventListener('click', () => {
+function triggerJump() {
   if (gameState === 'playing' && isGrounded) {
     playerVelY = GAME_CONFIG.jumpVelocity;
     isGrounded = false;
     soundFX.jump();
   }
+}
+
+btnJump.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.pointerType === 'touch') enableTouchMode();
+  triggerJump();
 });
 
-btnLaser.addEventListener('click', () => {
+btnLaser.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.pointerType === 'touch') enableTouchMode();
   fireLaser();
+});
+
+joystickZone.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.pointerType === 'touch') enableTouchMode();
+  if (joystickPointerId !== null) return;
+  joystickPointerId = e.pointerId;
+  joystickZone.classList.add('active');
+  if (joystickZone.setPointerCapture) {
+    joystickZone.setPointerCapture(e.pointerId);
+  }
+  updateJoystickFromEvent(e);
+});
+
+joystickZone.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== joystickPointerId) return;
+  e.preventDefault();
+  updateJoystickFromEvent(e);
+});
+
+function handleJoystickEnd(e) {
+  if (e.pointerId !== joystickPointerId) return;
+  e.preventDefault();
+  resetJoystick();
+}
+
+joystickZone.addEventListener('pointerup', handleJoystickEnd);
+joystickZone.addEventListener('pointercancel', handleJoystickEnd);
+
+window.addEventListener('blur', () => {
+  Object.keys(keys).forEach((k) => {
+    keys[k] = false;
+  });
+  resetJoystick();
 });
 
 window.addEventListener('keydown', (e) => {
@@ -403,9 +522,7 @@ window.addEventListener('keydown', (e) => {
 
   if (e.code === 'Space' && isGrounded) {
     e.preventDefault();
-    playerVelY = GAME_CONFIG.jumpVelocity;
-    isGrounded = false;
-    soundFX.jump();
+    triggerJump();
   }
   if (e.code === 'KeyE') {
     fireLaser();
@@ -416,17 +533,14 @@ window.addEventListener('keyup', (e) => {
   keys[e.code] = false;
 });
 
-renderer.domElement.addEventListener('pointerdown', () => {
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') enableTouchMode();
   if (gameState === 'playing') {
     fireLaser();
   }
 });
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+window.addEventListener('resize', updateCameraProjection);
 
 // Main Animation Loop
 const clock = new THREE.Clock();
@@ -444,27 +558,30 @@ function animate() {
     if (shootCooldown > 0) shootCooldown -= dt;
     const difficulty = getDifficulty();
 
-    // Movement
-    let moveX = 0;
-    let moveZ = 0;
+    // Movement (Keyboard + Virtual Joystick)
+    let moveX = joyX;
+    let moveZ = joyY;
     if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
     if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
     if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
     if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
 
-    const isMoving = moveX !== 0 || moveZ !== 0;
+    const inputMag = Math.hypot(moveX, moveZ);
+    const isMoving = inputMag > 0.05;
     const isTired = energy < GAME_CONFIG.lowEnergyThreshold;
     const speed = isTired ? GAME_CONFIG.tiredSpeed : GAME_CONFIG.playerSpeed;
 
     if (isMoving) {
+      const clampedMag = Math.min(1, inputMag);
       const dir = new THREE.Vector3(moveX, 0, moveZ).normalize();
+      const stepSpeed = speed * clampedMag;
       wichito.mesh.position.x = THREE.MathUtils.clamp(
-        wichito.mesh.position.x + dir.x * speed * dt,
+        wichito.mesh.position.x + dir.x * stepSpeed * dt,
         -GAME_CONFIG.bridgeHalfLength + 1,
         GAME_CONFIG.bridgeHalfLength - 1
       );
       wichito.mesh.position.z = THREE.MathUtils.clamp(
-        wichito.mesh.position.z + dir.z * speed * dt,
+        wichito.mesh.position.z + dir.z * stepSpeed * dt,
         -GAME_CONFIG.bridgeHalfWidth + 0.8,
         GAME_CONFIG.bridgeHalfWidth - 0.8
       );
@@ -670,10 +787,11 @@ function animate() {
     updateHUD();
 
     // Smooth third-person camera following Wichito 1:1 so the bridge & Maracaibo skyline scroll
+    const portraitExtra = camera.aspect < 1 ? (1 - camera.aspect) * 4.5 : 0;
     const desiredCamPos = new THREE.Vector3(
       wichito.mesh.position.x,
-      8.4,
-      wichito.mesh.position.z * 0.45 + 13.8
+      8.4 + portraitExtra * 0.45,
+      wichito.mesh.position.z * 0.45 + 13.8 + portraitExtra
     );
     camera.position.lerp(desiredCamPos, dt * 6);
     camera.lookAt(wichito.mesh.position.x, 1.4, wichito.mesh.position.z * 0.3);
